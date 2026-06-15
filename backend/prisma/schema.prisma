@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  avatar       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Contact {
+  id             String        @id @default(uuid())
+  type           String        @default("lead") // lead | client | partner
+  firstName      String
+  lastName       String
+  email          String?
+  phone          String?
+  cpf            String?
+  source         String?       // website | referral | portal | social | cold_call | other
+  status         String        @default("new") // new | contacted | qualified | negotiating | converted | lost
+  stage          String        @default("awareness") // awareness | interest | consideration | intent | evaluation | purchase
+  notes          String?
+  address        String?
+  city           String?
+  state          String?
+  zipCode        String?
+  birthday       DateTime?
+  occupation     String?
+  income         Float?
+  budget         Float?
+  propertyInterest String?     // buy | rent | both
+  tags           String        @default("[]") // JSON array
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  deals          Deal[]
+  activities     Activity[]
+  appointments   Appointment[]
+  tasks          Task[]        @relation("TaskContact")
+  documents      Document[]
+}
+
+model Property {
+  id              String   @id @default(uuid())
+  title           String
+  type            String   // apartment | house | commercial | land | rural
+  status          String   @default("available") // available | reserved | sold | rented | inactive
+  listingType     String   // sale | rent
+  price           Float
+  condoFee        Float?
+  iptu            Float?
+  address         String
+  neighborhood    String?
+  city            String
+  state           String
+  zipCode         String?
+  area            Float?
+  builtArea       Float?
+  bedrooms        Int?
+  bathrooms       Int?
+  parkingSpots    Int?
+  floor           Int?
+  totalFloors     Int?
+  yearBuilt       Int?
+  description     String?
+  highlights      String   @default("[]") // JSON array of features
+  images          String   @default("[]") // JSON array of image URLs
+  documents       String   @default("[]") // JSON array of doc URLs
+  commission      Float?
+  ownerName       String?
+  ownerPhone      String?
+  ownerEmail      String?
+  portalCode      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  deals           Deal[]
+  appointments    Appointment[]
+  tasks           Task[]        @relation("TaskProperty")
+}
+
+model Deal {
+  id             String    @id @default(uuid())
+  title          String
+  stage          String    @default("prospecting") // prospecting | qualification | proposal | negotiation | closing | won | lost
+  value          Float
+  commission     Float?
+  probability    Int       @default(50)
+  expectedCloseDate DateTime?
+  closedAt       DateTime?
+  lostReason     String?
+  notes          String?
+  contactId      String
+  propertyId     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  contact        Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  property       Property? @relation(fields: [propertyId], references: [id])
+  activities     Activity[]
+  tasks          Task[]    @relation("TaskDeal")
+}
+
+model Activity {
+  id          String   @id @default(uuid())
+  type        String   // call | email | meeting | visit | note | task | whatsapp | sms
+  title       String
+  description String?
+  outcome     String?
+  duration    Int?     // minutes
+  contactId   String?
+  dealId      String?
+  createdAt   DateTime @default(now())
+
+  contact     Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  deal        Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
+}
+
+model Appointment {
+  id          String   @id @default(uuid())
+  title       String
+  type        String   @default("visit") // visit | call | meeting | signing | other
+  status      String   @default("scheduled") // scheduled | confirmed | completed | cancelled | no_show
+  startAt     DateTime
+  endAt       DateTime
+  location    String?
+  notes       String?
+  contactId   String?
+  propertyId  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  contact     Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  property    Property? @relation(fields: [propertyId], references: [id])
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  status      String    @default("pending") // pending | in_progress | completed | cancelled
+  priority    String    @default("medium") // low | medium | high | urgent
+  dueDate     DateTime?
+  completedAt DateTime?
+  contactId   String?
+  propertyId  String?
+  dealId      String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  contact     Contact?  @relation("TaskContact", fields: [contactId], references: [id], onDelete: SetNull)
+  property    Property? @relation("TaskProperty", fields: [propertyId], references: [id])
+  deal        Deal?     @relation("TaskDeal", fields: [dealId], references: [id], onDelete: SetNull)
+}
+
+model Document {
+  id          String   @id @default(uuid())
+  name        String
+  type        String   // contract | proposal | id | property_doc | other
+  status      String   @default("draft") // draft | sent | signed | archived
+  url         String
+  size        Int?
+  contactId   String?
+  createdAt   DateTime @default(now())
+
+  contact     Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+}
